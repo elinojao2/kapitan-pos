@@ -1,0 +1,49 @@
+name: kapitan_pos
+description: KAPITAN POS - offline-first Point of Sale for sari-sari stores, with the Kapitan Natoy offline assistant.
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.6.1
+  drift: ">=2.22.0 <3.0.0"
+  drift_flutter: ">=0.2.0 <1.0.0"
+  path: ^1.9.0
+  path_provider: ^2.1.4
+  intl: ">=0.19.0 <1.0.0"
+  crypto: ^3.0.3
+  image_picker: ^1.1.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ">=4.0.0"
+  build_runner: ^2.4.13
+  drift_dev: ">=2.22.0 <3.0.0"
+  flutter_launcher_icons: ^0.14.1
+  flutter_native_splash: ^2.4.1
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/faq/
+    - assets/sounds/
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/images/app_icon.png
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: assets/images/app_icon_foreground.png
+
+flutter_native_splash:
+  color: "#FFFFFF"
+  image: assets/images/splash_logo.png
+  android_12:
+    color: "#FFFFFF"
+    image: assets/images/splash_logo.png

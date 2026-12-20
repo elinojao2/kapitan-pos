@@ -1,0 +1,66 @@
+name: Build KAPITAN POS APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: System SQLite (needed by database tests on the runner)
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+
+      - name: Flutter version
+        run: flutter --version
+
+      # The android/ folder is generated here if you have not committed one.
+      - name: Create Android scaffold (only if android/ is missing)
+        run: |
+          if [ ! -d android ]; then
+            flutter create --platforms=android --org com.kapitanpos --project-name kapitan_pos "$RUNNER_TEMP/scaffold"
+            cp -r "$RUNNER_TEMP/scaffold/android" ./android
+            # Package name for the store listing: com.kapitanpos.app
+            sed -i 's/applicationId = "com.kapitanpos.kapitan_pos"/applicationId = "com.kapitanpos.app"/; s/applicationId "com.kapitanpos.kapitan_pos"/applicationId "com.kapitanpos.app"/' android/app/build.gradle* || true
+            # App name shown under the launcher icon
+            sed -i 's/android:label="kapitan_pos"/android:label="KAPITAN POS"/' android/app/src/main/AndroidManifest.xml
+          fi
+
+      - name: Install packages
+        run: flutter pub get
+
+      - name: Generate database code (Drift)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Generate launcher icon and splash screen
+        run: |
+          dart run flutter_launcher_icons
+          dart run flutter_native_splash:create
+
+      - name: Analyze (errors fail the build)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: kapitan-pos-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
