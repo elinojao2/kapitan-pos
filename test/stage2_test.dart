@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kapitan_pos/core/constants.dart';
@@ -297,7 +296,8 @@ void main() {
         expect(text, contains('KP-000001'));
         expect(text, contains('TOTAL:'));
         expect(text, contains('Powered by KAPITAN POS'));
-        expect(text, contains('140.00'));
+        expect(text, contains('145.00'));
+        expect(text, contains('55.00'), reason: 'change from 200.00');
         expect(text, contains('Change:'));
       }
     });

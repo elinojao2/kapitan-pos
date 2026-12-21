@@ -33,6 +33,7 @@ Future<String> addProductToCart(
   }
   var qty = Qty.one;
   if (pack == null && ProductUnits.allowsDecimal(p.unit)) {
+    if (!context.mounted) return 'Cancelled';
     final q = await askQuantity(context,
         title: p.name, unit: p.unit, initialMilli: Qty.one);
     if (q == null) return 'Cancelled';

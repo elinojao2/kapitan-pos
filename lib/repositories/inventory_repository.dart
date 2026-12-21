@@ -17,12 +17,12 @@ class MovementFilter {
   final int limit;
 
   @override
-  bool operator ==(Object o) =>
-      o is MovementFilter &&
-      o.query == query &&
-      o.type == type &&
-      o.productId == productId &&
-      o.limit == limit;
+  bool operator ==(Object other) =>
+      other is MovementFilter &&
+      other.query == query &&
+      other.type == type &&
+      other.productId == productId &&
+      other.limit == limit;
 
   @override
   int get hashCode => Object.hash(query, type, productId, limit);

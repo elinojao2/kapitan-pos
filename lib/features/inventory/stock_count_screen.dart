@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../../core/quantity.dart';
 import '../../repositories/product_repository.dart';
-import '../../services/inventory/inventory_service.dart';
 
 /// Physical stock count. Type what you counted; only the differences are
 /// applied, each as a "Stock count correction" in the history.

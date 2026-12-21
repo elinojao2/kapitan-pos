@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/money.dart';
 import '../../core/providers.dart';
 import '../../core/quantity.dart';
-import '../../database/app_database.dart';
 import '../../repositories/product_repository.dart';
 import '../../shared/product_thumb.dart';
 import '../pos/pos_actions.dart';

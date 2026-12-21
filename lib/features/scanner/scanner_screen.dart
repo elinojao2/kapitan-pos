@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/providers.dart';
-import '../../database/app_database.dart';
 import '../../repositories/product_repository.dart';
 import '../products/product_form_screen.dart';
 
@@ -151,7 +150,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
             builder: (_) => ProductFormScreen(initialBarcode: code)));
         if (!mounted) return;
         if (saved == true) {
-          final p = await ref.read(productRepositoryProvider).findSellable(code);
+          final p = await ref.read(productRepositoryProvider).findSellableMatch(code);
           if (p != null && mounted) {
             final msg = await widget.onProduct!(p);
             if (mounted) setState(() => _status = msg);
