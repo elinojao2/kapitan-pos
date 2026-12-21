@@ -16,6 +16,9 @@ part 'app_database.g.dart';
   SaleItems,
   InventoryMovements,
   HeldTransactions,
+  ProductPackagings,
+  StockReceipts,
+  StockReceiptItems,
 ])
 class AppDatabase extends _$AppDatabase {
   /// Production: opens the on-device SQLite file.
@@ -26,7 +29,7 @@ class AppDatabase extends _$AppDatabase {
   /// Bump this and add a step in [migration] for every schema change.
   /// Never edit an old step - existing stores must upgrade without data loss.
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   static const List<(String, int)> defaultCategories = [
     ('Beverages', 0xFF1E88E5),
@@ -69,6 +72,10 @@ class AppDatabase extends _$AppDatabase {
         'CREATE INDEX IF NOT EXISTS idx_sale_items_sale ON sale_items (sale_id)');
     await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_movements_product ON inventory_movements (product_id)');
+    await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_movements_created ON inventory_movements (created_at)');
+    await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_packagings_product ON product_packagings (product_id)');
   }
 
   @override
@@ -80,6 +87,9 @@ class AppDatabase extends _$AppDatabase {
         },
         onUpgrade: (m, from, to) async {
           if (from < 2) {
+            // Coming from Stage 1. createTable uses the CURRENT definitions,
+            // which already contain the version-3 columns, so we create the
+            // version-3 tables too and must NOT run the addColumn steps.
             // Order matters: parents before children (foreign keys).
             await m.createTable(productCategories);
             await m.createTable(products);
@@ -87,9 +97,20 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(saleItems);
             await m.createTable(inventoryMovements);
             await m.createTable(heldTransactions);
-            await _createIndexes();
+            await m.createTable(productPackagings);
+            await m.createTable(stockReceipts);
+            await m.createTable(stockReceiptItems);
             await _seedCategories();
+          } else if (from < 3) {
+            await m.createTable(productPackagings);
+            await m.createTable(stockReceipts);
+            await m.createTable(stockReceiptItems);
+            await m.addColumn(inventoryMovements, inventoryMovements.receiptId);
+            await m.addColumn(saleItems, saleItems.packagingId);
+            await m.addColumn(saleItems, saleItems.packName);
+            await m.addColumn(saleItems, saleItems.baseQtyMilli);
           }
+          await _createIndexes();
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');

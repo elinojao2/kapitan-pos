@@ -135,6 +135,24 @@ class SettingsView extends ConsumerWidget {
         ),
       ),
       ListTile(
+        leading: const Icon(Icons.event_available_outlined),
+        title: const Text('Expiry warning'),
+        subtitle: const Text('Flag products this long before they expire'),
+        trailing: DropdownButton<int>(
+          value: const [7, 14, 30, 60].contains(prefs.expiryWarnDays)
+              ? prefs.expiryWarnDays
+              : 30,
+          underline: const SizedBox.shrink(),
+          items: const [
+            DropdownMenuItem(value: 7, child: Text('7 days')),
+            DropdownMenuItem(value: 14, child: Text('14 days')),
+            DropdownMenuItem(value: 30, child: Text('30 days')),
+            DropdownMenuItem(value: 60, child: Text('60 days')),
+          ],
+          onChanged: (v) => _set(ref, SettingKeys.expiryWarnDays, '${v ?? 30}'),
+        ),
+      ),
+      ListTile(
         leading: const Icon(Icons.lock_clock),
         title: const Text('Lock now'),
         onTap: () => ref.read(sessionProvider.notifier).lock(),

@@ -11,6 +11,34 @@ class DuplicateBarcodeException implements Exception {
       'Barcode $barcode is already used by "$productName".';
 }
 
+class SellableMatch {
+  const SellableMatch(this.product, this.pack);
+  final Product product;
+  final ProductPackaging? pack;
+}
+
+class PackagingInput {
+  const PackagingInput({
+    required this.name,
+    required this.perPackMilli,
+    required this.sellCents,
+    this.unit = 'Case',
+    this.barcode,
+    this.costCents,
+  });
+  final String name;
+  final String unit;
+  final int perPackMilli;
+  final int sellCents;
+  final String? barcode;
+  final int? costCents;
+
+  String? get cleanBarcode {
+    final b = barcode?.trim();
+    return (b == null || b.isEmpty) ? null : b;
+  }
+}
+
 class ProductInput {
   const ProductInput({
     required this.name,
@@ -124,11 +152,93 @@ class ProductRepository {
     return bySku.isEmpty ? null : bySku.first;
   }
 
-  Future<void> _checkBarcode(String? barcode, {int? exceptId}) async {
+  /// Throws if [barcode] already belongs to another product or package.
+  /// Barcode / SKU lookup for the cashier. A package barcode returns the
+  /// product plus that package.
+  Future<SellableMatch?> findSellableMatch(String code) async {
+    final c = code.trim();
+    if (c.isEmpty) return null;
+    final p = await findSellable(c);
+    if (p != null) return SellableMatch(p, null);
+    final pk = await (_db.select(_db.productPackagings)
+          ..where((k) => k.barcode.equals(c) & k.isArchived.equals(false)))
+        .getSingleOrNull();
+    if (pk == null) return null;
+    final owner = await getById(pk.productId);
+    if (owner == null || owner.isArchived) return null;
+    return SellableMatch(owner, pk);
+  }
+
+  // ---- packaging (case / pack) ----
+
+  Stream<List<ProductPackaging>> watchPackagings(int productId,
+          {bool includeArchived = true}) =>
+      (_db.select(_db.productPackagings)
+            ..where((k) => k.productId.equals(productId) &
+                (includeArchived ? const Constant(true) : k.isArchived.equals(false)))
+            ..orderBy([(k) => OrderingTerm.asc(k.perPackMilli)]))
+          .watch();
+
+  Future<List<ProductPackaging>> packagingsFor(int productId) =>
+      (_db.select(_db.productPackagings)
+            ..where((k) => k.productId.equals(productId) & k.isArchived.equals(false))
+            ..orderBy([(k) => OrderingTerm.asc(k.perPackMilli)]))
+          .get();
+
+  Future<ProductPackaging> createPackaging(int productId, PackagingInput i) {
+    return _db.transaction(() async {
+      await _checkBarcode(i.cleanBarcode);
+      final id = await _db.into(_db.productPackagings).insert(
+          ProductPackagingsCompanion.insert(
+            productId: productId,
+            name: i.name.trim(),
+            unit: Value(i.unit),
+            perPackMilli: i.perPackMilli,
+            barcode: Value(i.cleanBarcode),
+            sellCents: i.sellCents,
+            costCents: Value(i.costCents),
+          ));
+      return (_db.select(_db.productPackagings)..where((k) => k.id.equals(id)))
+          .getSingle();
+    });
+  }
+
+  Future<ProductPackaging> updatePackaging(int id, PackagingInput i) {
+    return _db.transaction(() async {
+      await _checkBarcode(i.cleanBarcode, exceptPackagingId: id);
+      await (_db.update(_db.productPackagings)..where((k) => k.id.equals(id))).write(
+          ProductPackagingsCompanion(
+            name: Value(i.name.trim()),
+            unit: Value(i.unit),
+            perPackMilli: Value(i.perPackMilli),
+            barcode: Value(i.cleanBarcode),
+            sellCents: Value(i.sellCents),
+            costCents: Value(i.costCents),
+          ));
+      return (_db.select(_db.productPackagings)..where((k) => k.id.equals(id)))
+          .getSingle();
+    });
+  }
+
+  /// Packages are archived, never deleted, so old sales keep their link.
+  Future<void> setPackagingArchived(int id, bool archived) =>
+      (_db.update(_db.productPackagings)..where((k) => k.id.equals(id)))
+          .write(ProductPackagingsCompanion(isArchived: Value(archived)));
+
+  Future<void> _checkBarcode(String? barcode,
+      {int? exceptProductId, int? exceptPackagingId}) async {
     if (barcode == null) return;
-    final existing = await findByBarcode(barcode);
-    if (existing != null && existing.id != exceptId) {
-      throw DuplicateBarcodeException(barcode, existing.name);
+    final prod = await findByBarcode(barcode);
+    if (prod != null && prod.id != exceptProductId) {
+      throw DuplicateBarcodeException(barcode, prod.name);
+    }
+    final pk = await (_db.select(_db.productPackagings)
+          ..where((k) => k.barcode.equals(barcode.trim())))
+        .getSingleOrNull();
+    if (pk != null && pk.id != exceptPackagingId) {
+      final owner = await getById(pk.productId);
+      throw DuplicateBarcodeException(
+          barcode, '${owner?.name ?? 'a product'} (${pk.name})');
     }
   }
 
@@ -179,7 +289,7 @@ class ProductRepository {
     return _db.transaction(() async {
       final current = await getById(id);
       if (current == null) throw StateError('Product not found');
-      await _checkBarcode(input.cleanBarcode, exceptId: id);
+      await _checkBarcode(input.cleanBarcode, exceptProductId: id);
       await (_db.update(_db.products)..where((p) => p.id.equals(id))).write(
           _companion(input).copyWith(updatedAt: Value(DateTime.now())));
       if (input.stockMilli != current.stockMilli) {

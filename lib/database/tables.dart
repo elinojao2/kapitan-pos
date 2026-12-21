@@ -147,7 +147,17 @@ class SaleItems extends Table {
   /// Snapshots: later edits to the product never change old sales.
   TextColumn get productName => text()();
   TextColumn get unit => text()();
+
+  /// Quantity in the unit sold (packs if [packagingId] is set).
   IntColumn get qtyMilli => integer()();
+
+  /// Stage 3: set when a case/pack was sold instead of single units.
+  IntColumn get packagingId => integer().nullable()();
+  TextColumn get packName => text().withDefault(const Constant(''))();
+
+  /// Quantity taken from stock, in the product's base unit. 0 on rows
+  /// created before Stage 3 (then it equals [qtyMilli]).
+  IntColumn get baseQtyMilli => integer().withDefault(const Constant(0))();
   IntColumn get unitPriceCents => integer()();
   IntColumn get unitCostCents => integer()();
   IntColumn get discountCents => integer().withDefault(const Constant(0))();
@@ -170,6 +180,9 @@ class InventoryMovements extends Table {
   IntColumn get userId => integer().nullable().references(Users, #id)();
   TextColumn get reason => text().withDefault(const Constant(''))();
   IntColumn get saleId => integer().nullable().references(Sales, #id)();
+
+  /// Stage 3: set for stock received from a supplier.
+  IntColumn get receiptId => integer().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
@@ -180,4 +193,60 @@ class HeldTransactions extends Table {
   TextColumn get cartJson => text()();
   IntColumn get userId => integer().nullable().references(Users, #id)();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+// ---------------------------------------------------------------------------
+// Stage 3: packaging (case / pack) and stock receiving
+// ---------------------------------------------------------------------------
+
+/// A way to sell a product in a bigger unit, e.g. 1 Case = 24 bottles.
+/// Selling 1 case takes [perPackMilli]/1000 base units out of stock.
+@DataClassName('ProductPackaging')
+class ProductPackagings extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get productId => integer().references(Products, #id)();
+
+  /// Label, e.g. "Case of 24".
+  TextColumn get name => text().withLength(min: 1, max: 60)();
+
+  /// Whole-number unit: Case, Pack, Box, Dozen, ...
+  TextColumn get unit => text().withDefault(const Constant('Case'))();
+
+  /// Base units in one package, in milli-units (24 bottles -> 24000).
+  IntColumn get perPackMilli => integer()();
+  TextColumn get barcode => text().nullable().unique()();
+  IntColumn get sellCents => integer()();
+
+  /// Cost of one package. NULL = base cost x units in the package.
+  IntColumn get costCents => integer().nullable()();
+  BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
+}
+
+@DataClassName('StockReceipt')
+class StockReceipts extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get supplierName => text().withDefault(const Constant(''))();
+  TextColumn get referenceNo => text().withDefault(const Constant(''))();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  IntColumn get userId => integer().nullable().references(Users, #id)();
+  IntColumn get totalCostCents => integer().withDefault(const Constant(0))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+@DataClassName('StockReceiptItem')
+class StockReceiptItems extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get receiptId => integer().references(StockReceipts, #id)();
+  IntColumn get productId => integer().references(Products, #id)();
+  TextColumn get productName => text()();
+  TextColumn get packName => text().withDefault(const Constant(''))();
+
+  /// Quantity in the unit received (packs if a package was chosen).
+  IntColumn get qtyMilli => integer()();
+  IntColumn get baseQtyMilli => integer()();
+
+  /// Cost per unit received (per pack when a package was chosen).
+  IntColumn get unitCostCents => integer()();
+  IntColumn get lineCostCents => integer()();
+  DateTimeColumn get expirationDate => dateTime().nullable()();
 }

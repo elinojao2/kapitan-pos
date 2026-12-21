@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../core/constants.dart';
+import '../../core/inventory_types.dart';
 import '../../core/quantity.dart';
 import '../../database/app_database.dart';
 import 'cart.dart';
@@ -75,24 +76,46 @@ class CheckoutService {
 
       final allowNegative = (await _setting(SettingKeys.allowNegativeStock)) == 'true';
 
-      // 1) Validate and prepare every line against the CURRENT database rows.
+      // 1) Validate every line against the CURRENT database rows. Stock is
+      //    checked per product across all of its lines (singles + packs).
+      final products = <int, Product>{};
+      final needed = <int, int>{}; // base units per product
       final prepared = <_PreparedLine>[];
       for (final line in cart.lines) {
-        final p = await (_db.select(_db.products)
-              ..where((r) => r.id.equals(line.productId)))
-            .getSingleOrNull();
-        if (p == null || p.isArchived) {
-          throw CheckoutException('"${line.name}" is no longer available.');
+        var p = products[line.productId];
+        if (p == null) {
+          p = await (_db.select(_db.products)
+                ..where((r) => r.id.equals(line.productId)))
+              .getSingleOrNull();
+          if (p == null || p.isArchived) {
+            throw CheckoutException('"${line.name}" is no longer available.');
+          }
+          products[p.id] = p;
         }
         if (line.qtyMilli <= 0) {
           throw CheckoutException('Quantity for "${line.name}" must be more than 0.');
         }
-        final newStock = p.stockMilli - line.qtyMilli;
-        if (newStock < 0 && !allowNegative) {
+        ProductPackaging? pack;
+        if (line.packagingId != null) {
+          pack = await (_db.select(_db.productPackagings)
+                ..where((k) => k.id.equals(line.packagingId!)))
+              .getSingleOrNull();
+          if (pack == null || pack.isArchived || pack.productId != p.id) {
+            throw CheckoutException('The package for "${line.name}" is no longer available.');
+          }
+        }
+        // The pack size comes from the database, not from the cart.
+        final perPack = pack?.perPackMilli ?? 1000;
+        final base = line.qtyMilli * perPack ~/ 1000;
+        needed[p.id] = (needed[p.id] ?? 0) + base;
+        prepared.add(_PreparedLine(line, p, pack, base));
+      }
+      for (final e in needed.entries) {
+        final p = products[e.key]!;
+        if (p.stockMilli - e.value < 0 && !allowNegative) {
           throw CheckoutException(
               'Not enough stock for "${p.name}". Only ${Qty.format(p.stockMilli)} left.');
         }
-        prepared.add(_PreparedLine(line, p, newStock));
       }
 
       // 2) Sequential receipt number (inside the transaction: no gaps/dupes).
@@ -116,39 +139,50 @@ class CheckoutService {
             changeCents: Value(change),
           ));
 
-      // 4) Items, stock deduction and movements.
+      // 4) Items, stock deduction and movements (one movement per line).
+      final stockNow = {for (final e in products.entries) e.key: e.value.stockMilli};
       for (final pl in prepared) {
         final line = pl.line;
         final p = pl.product;
-        // Cost comes from the product row NOW and is frozen in the sale item,
+        final pack = pl.pack;
+        // Cost comes from the database NOW and is frozen in the sale item,
         // so later cost changes never rewrite old profit.
-        final unitCost = p.costCents;
+        final unitCost = pack == null
+            ? p.costCents
+            : (pack.costCents ?? (p.costCents * pack.perPackMilli + 500) ~/ 1000);
         final lineCost = (unitCost * line.qtyMilli + 500) ~/ 1000;
         await _db.into(_db.saleItems).insert(SaleItemsCompanion.insert(
               saleId: saleId,
               productId: p.id,
               productName: p.name,
-              unit: p.unit,
+              unit: pack?.unit ?? p.unit,
               qtyMilli: line.qtyMilli,
+              packagingId: Value(pack?.id),
+              packName: Value(pack?.name ?? ''),
+              baseQtyMilli: Value(pl.baseQty),
               unitPriceCents: line.unitPriceCents,
               unitCostCents: unitCost,
               discountCents: Value(line.discountCents),
               lineTotalCents: line.netCents,
               lineCostCents: lineCost,
             ));
+        final before = stockNow[p.id]!;
+        final after = before - pl.baseQty;
+        stockNow[p.id] = after;
         await (_db.update(_db.products)..where((r) => r.id.equals(p.id))).write(
             ProductsCompanion(
-                stockMilli: Value(pl.newStock),
-                updatedAt: Value(DateTime.now())));
+                stockMilli: Value(after), updatedAt: Value(DateTime.now())));
         await _db.into(_db.inventoryMovements).insert(
               InventoryMovementsCompanion.insert(
                 productId: p.id,
-                type: 'sale',
-                qtyMilli: -line.qtyMilli,
-                previousMilli: p.stockMilli,
-                newMilli: pl.newStock,
+                type: MovementTypes.sale,
+                qtyMilli: -pl.baseQty,
+                previousMilli: before,
+                newMilli: after,
                 userId: Value(req.cashierId),
-                reason: Value('Sale $receiptNo'),
+                reason: Value(pack == null
+                    ? 'Sale $receiptNo'
+                    : 'Sale $receiptNo (${Qty.format(line.qtyMilli)} x ${pack.name})'),
                 saleId: Value(saleId),
               ),
             );
@@ -173,8 +207,11 @@ class CheckoutService {
 }
 
 class _PreparedLine {
-  const _PreparedLine(this.line, this.product, this.newStock);
+  const _PreparedLine(this.line, this.product, this.pack, this.baseQty);
   final CartLine line;
   final Product product;
-  final int newStock;
+  final ProductPackaging? pack;
+
+  /// Base units taken from stock by this line.
+  final int baseQty;
 }

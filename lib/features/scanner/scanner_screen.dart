@@ -7,6 +7,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/providers.dart';
 import '../../database/app_database.dart';
+import '../../repositories/product_repository.dart';
 import '../products/product_form_screen.dart';
 
 enum ScanMode { rawCode, product }
@@ -29,7 +30,7 @@ class ScannerScreen extends ConsumerStatefulWidget {
   final ScanMode mode;
 
   /// Returns a short status message for the cashier.
-  final Future<String> Function(Product product)? onProduct;
+  final Future<String> Function(SellableMatch match)? onProduct;
 
   @override
   ConsumerState<ScannerScreen> createState() => _ScannerScreenState();
@@ -95,10 +96,10 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
         if (mounted) Navigator.of(context).pop(code);
         return;
       }
-      final product = await ref.read(productRepositoryProvider).findSellable(code);
+      final match = await ref.read(productRepositoryProvider).findSellableMatch(code);
       if (!mounted) return;
-      if (product != null) {
-        final msg = await widget.onProduct!(product);
+      if (match != null) {
+        final msg = await widget.onProduct!(match);
         if (!mounted) return;
         if (_continuous) {
           setState(() => _status = msg);

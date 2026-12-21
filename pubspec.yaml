@@ -1,7 +1,7 @@
 name: kapitan_pos
 description: KAPITAN POS - offline-first Point of Sale for sari-sari stores, with the Kapitan Natoy offline assistant.
 publish_to: "none"
-version: 0.2.0+2
+version: 0.3.0+3
 
 environment:
   sdk: ">=3.4.0 <4.0.0"

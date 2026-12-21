@@ -76,7 +76,8 @@ class ReceiptBuilder {
       for (final l in wrap(i.productName)) {
         b.writeln(l);
       }
-      final qty = Qty.format(i.qtyMilli);
+      final qty = Qty.format(i.qtyMilli) +
+          (i.packName.isEmpty ? '' : ' ${i.unit.toLowerCase()}');
       b.writeln(lr('  $qty x ${_peso(i.unitPriceCents)}', _plain(i.lineTotalCents + i.discountCents)));
       if (i.discountCents > 0) {
         b.writeln(lr('  Discount', '-${_plain(i.discountCents)}'));

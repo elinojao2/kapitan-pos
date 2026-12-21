@@ -4,8 +4,8 @@ class AppInfo {
   static const String tagline = 'Your Smart Sari-Sari Store Assistant';
   static const String assistantName = 'Kapitan Natoy';
   static const String assistantRole = 'Your Offline POS Assistant';
-  static const String version = '0.2.0';
-  static const String stage = 'Stage 2 - Core POS';
+  static const String version = '0.3.0';
+  static const String stage = 'Stage 3 - Inventory';
 }
 
 class Assets {
@@ -60,4 +60,5 @@ class SettingKeys {
   static const String scanSound = 'scan_sound';
   static const String scanVibrate = 'scan_vibrate';
   static const String receiptSeq = 'receipt_seq';
+  static const String expiryWarnDays = 'expiry_warn_days';
 }

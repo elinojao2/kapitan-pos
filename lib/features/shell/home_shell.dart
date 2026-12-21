@@ -7,6 +7,7 @@ import '../../core/constants.dart';
 import '../../core/providers.dart';
 import '../assistant/assistant_sheet.dart';
 import '../dashboard/dashboard_view.dart';
+import '../inventory/inventory_view.dart';
 import '../pos/pos_view.dart';
 import '../products/products_view.dart';
 import '../sales/sales_history_view.dart';
@@ -38,6 +39,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         return const ScanLookupView();
       case NavItem.products:
         return const ProductsView();
+      case NavItem.inventory:
+        return const InventoryView();
       case NavItem.salesHistory:
         return const SalesHistoryView();
       case NavItem.settings:

@@ -8,6 +8,8 @@ import '../database/app_database.dart';
 import '../repositories/audit_repository.dart';
 import '../repositories/category_repository.dart';
 import '../repositories/held_repository.dart';
+import '../repositories/inventory_repository.dart';
+import '../services/inventory/inventory_service.dart';
 import '../repositories/product_repository.dart';
 import '../repositories/sales_repository.dart';
 import '../services/pos/cart.dart';
@@ -39,6 +41,14 @@ final salesRepositoryProvider =
     Provider((ref) => SalesRepository(ref.watch(databaseProvider)));
 final heldRepositoryProvider =
     Provider((ref) => HeldRepository(ref.watch(databaseProvider)));
+final inventoryRepositoryProvider =
+    Provider((ref) => InventoryRepository(ref.watch(databaseProvider)));
+final inventoryServiceProvider =
+    Provider((ref) => InventoryService(ref.watch(databaseProvider)));
+
+final movementsProvider = StreamProvider.family<List<MovementRow>, MovementFilter>(
+    (ref, f) => ref.watch(inventoryRepositoryProvider).watchMovements(f));
+
 final checkoutServiceProvider =
     Provider((ref) => CheckoutService(ref.watch(databaseProvider)));
 
@@ -66,9 +76,10 @@ final cartProvider = NotifierProvider<CartNotifier, Cart>(CartNotifier.new);
 final dashboardProvider = StreamProvider<DashboardStats>((ref) {
   final db = ref.watch(databaseProvider);
   final repo = ref.watch(salesRepositoryProvider);
+  final warnDays = ref.watch(prefsValueProvider).expiryWarnDays;
   Future<DashboardStats> load() {
     final n = DateTime.now();
-    return repo.statsFor(DateTime(n.year, n.month, n.day));
+    return repo.statsFor(DateTime(n.year, n.month, n.day), expiryWarnDays: warnDays);
   }
 
   final changes = db.tableUpdates(TableUpdateQuery.onAllTables(

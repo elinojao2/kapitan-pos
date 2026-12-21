@@ -8,7 +8,7 @@ enum NavItem {
   newSale('New Sale', Icons.point_of_sale, 0),
   scanner('Barcode Scanner', Icons.qr_code_scanner, 0),
   products('Products', Icons.inventory_2_outlined, 0),
-  inventory('Inventory', Icons.warehouse_outlined, 3),
+  inventory('Inventory', Icons.warehouse_outlined, 0),
   salesHistory('Sales History', Icons.receipt_long_outlined, 0),
   utang('Utang / Credit', Icons.account_balance_wallet_outlined, 5),
   customers('Customers', Icons.people_outline, 5),

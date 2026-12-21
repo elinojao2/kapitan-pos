@@ -44,6 +44,9 @@ class CartLine {
     required this.stockMilli,
     this.barcode,
     this.discount,
+    this.packagingId,
+    this.packName = '',
+    this.perPackMilli = 1000,
   });
 
   final int productId;
@@ -58,6 +61,20 @@ class CartLine {
   /// The real check happens again, inside the transaction, at checkout.
   final int stockMilli;
   final Discount? discount;
+
+  /// Set when this line sells a case/pack instead of single units.
+  /// [qtyMilli] then counts packs and [unit] is the pack unit.
+  final int? packagingId;
+  final String packName;
+
+  /// Base units in one pack, in milli-units (24 bottles -> 24000).
+  final int perPackMilli;
+
+  /// One cart line per product + package.
+  String get key => '$productId:${packagingId ?? 0}';
+
+  /// What this line takes out of stock, in the product's base unit.
+  int get baseQtyMilli => qtyMilli * perPackMilli ~/ 1000;
 
   /// price x qty, rounded half-up to the centavo.
   int get grossCents => (unitPriceCents * qtyMilli + 500) ~/ 1000;
@@ -76,6 +93,9 @@ class CartLine {
         qtyMilli: qtyMilli ?? this.qtyMilli,
         stockMilli: stockMilli,
         discount: clearDiscount ? null : (discount ?? this.discount),
+        packagingId: packagingId,
+        packName: packName,
+        perPackMilli: perPackMilli,
       );
 
   Map<String, dynamic> toJson() => {
@@ -88,6 +108,9 @@ class CartLine {
         'qty': qtyMilli,
         'stock': stockMilli,
         'disc': discount?.toJson(),
+        'pk': packagingId,
+        'pn': packName,
+        'pp': perPackMilli,
       };
 
   static CartLine fromJson(Map<String, dynamic> j) => CartLine(
@@ -100,6 +123,10 @@ class CartLine {
         qtyMilli: j['qty'] as int,
         stockMilli: j['stock'] as int,
         discount: Discount.fromJson(j['disc']),
+        // Carts held before Stage 3 have no package fields.
+        packagingId: j['pk'] as int?,
+        packName: (j['pn'] as String?) ?? '',
+        perPackMilli: (j['pp'] as int?) ?? 1000,
       );
 }
 
@@ -112,6 +139,11 @@ class Cart {
 
   bool get isEmpty => lines.isEmpty;
   int get itemCount => lines.length;
+
+  /// Total base units of [productId] in the cart (singles + packs).
+  int baseQtyFor(int productId) => lines
+      .where((l) => l.productId == productId)
+      .fold(0, (s, l) => s + l.baseQtyMilli);
 
   int get subtotalCents => lines.fold(0, (s, l) => s + l.grossCents);
   int get lineDiscountsCents => lines.fold(0, (s, l) => s + l.discountCents);
@@ -144,8 +176,10 @@ class Cart {
     );
   }
 
-  /// Builds a fresh line from a product row.
-  static CartLine lineFor(Product p, int qtyMilli) => CartLine(
+  /// Builds a fresh line from a product row, or from one of its packages.
+  static CartLine lineFor(Product p, int qtyMilli, {ProductPackaging? pack}) {
+    if (pack == null) {
+      return CartLine(
         productId: p.id,
         name: p.name,
         unit: p.unit,
@@ -155,4 +189,20 @@ class Cart {
         qtyMilli: qtyMilli,
         stockMilli: p.stockMilli,
       );
+    }
+    return CartLine(
+      productId: p.id,
+      name: '${p.name} (${pack.name})',
+      unit: pack.unit,
+      barcode: pack.barcode,
+      unitPriceCents: pack.sellCents,
+      unitCostCents:
+          pack.costCents ?? (p.costCents * pack.perPackMilli + 500) ~/ 1000,
+      qtyMilli: qtyMilli,
+      stockMilli: p.stockMilli,
+      packagingId: pack.id,
+      packName: pack.name,
+      perPackMilli: pack.perPackMilli,
+    );
+  }
 }

@@ -9,6 +9,7 @@ import '../../repositories/product_repository.dart';
 import '../../shared/product_thumb.dart';
 import '../../utilities/logo_storage.dart';
 import '../scanner/scanner_screen.dart';
+import 'packaging_screen.dart';
 
 /// Add / edit / duplicate a product. Pops with `true` when saved.
 class ProductFormScreen extends ConsumerStatefulWidget {
@@ -141,7 +142,12 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       costCents: Money.parse(_cost.text.isEmpty ? '0' : _cost.text) ?? 0,
       sellCents: Money.parse(_sell.text)!,
       wholesaleCents: _wholesale.text.trim().isEmpty ? null : wholesale,
-      stockMilli: Qty.parse(_stock.text.isEmpty ? '0' : _stock.text, allowDecimal: _decimal) ?? 0,
+      // Editing never changes stock: it goes through Inventory so every
+      // change has a type, a reason and a history row.
+      stockMilli: _editing != null
+          ? ((await ref.read(productRepositoryProvider).getById(_editing!.id))?.stockMilli ??
+              _editing!.stockMilli)
+          : (Qty.parse(_stock.text.isEmpty ? '0' : _stock.text, allowDecimal: _decimal) ?? 0),
       minStockMilli: Qty.parse(_minStock.text.isEmpty ? '0' : _minStock.text, allowDecimal: _decimal) ?? 0,
       expirationDate: _expiry,
     );
@@ -359,9 +365,12 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               Expanded(
                 child: TextFormField(
                   controller: _stock,
+                  readOnly: _editing != null,
                   keyboardType: TextInputType.numberWithOptions(decimal: _decimal),
                   decoration: InputDecoration(
-                      labelText: 'Stock on hand (${ProductUnits.abbr(_unit)})'),
+                      labelText: 'Stock on hand (${ProductUnits.abbr(_unit)})',
+                      helperText: _editing != null ? 'Change it in Inventory' : null,
+                      suffixIcon: _editing != null ? const Icon(Icons.lock_outline, size: 18) : null),
                   validator: _qtyOpt,
                 ),
               ),
@@ -375,6 +384,15 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 ),
               ),
             ]),
+            if (_editing != null) ...[
+              gap,
+              OutlinedButton.icon(
+                icon: const Icon(Icons.inventory_2_outlined),
+                label: const Text('Packages (case, pack...)'),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => PackagingScreen(product: _editing!))),
+              ),
+            ],
             gap,
             Row(children: [
               Expanded(

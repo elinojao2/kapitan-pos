@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../core/inventory_types.dart';
 import '../database/app_database.dart';
 
 class SaleWithItems {
@@ -39,6 +40,8 @@ class DashboardStats {
     required this.productCount,
     required this.lowStockCount,
     required this.outOfStockCount,
+    required this.expiringCount,
+    required this.expiredCount,
     required this.inventoryValueCents,
     required this.inventoryQtyMilli,
     required this.paymentBreakdown,
@@ -48,6 +51,7 @@ class DashboardStats {
 
   final int salesCents, transactions, costCents;
   final int productCount, lowStockCount, outOfStockCount;
+  final int expiringCount, expiredCount;
   final int inventoryValueCents, inventoryQtyMilli;
 
   /// method -> centavos (today)
@@ -95,7 +99,7 @@ class SalesRepository {
 
   /// Everything the dashboard shows, from real rows. [dayStart] is local
   /// midnight of the day to report on.
-  Future<DashboardStats> statsFor(DateTime dayStart) async {
+  Future<DashboardStats> statsFor(DateTime dayStart, {int expiryWarnDays = 30}) async {
     final dayEnd = DateTime(dayStart.year, dayStart.month, dayStart.day + 1);
 
     final todaySales = await (_db.select(_db.sales)
@@ -130,12 +134,27 @@ class SalesRepository {
     final products = await (_db.select(_db.products)
           ..where((p) => p.isArchived.equals(false)))
         .get();
-    var low = 0, out = 0, invValue = 0, invQty = 0;
+    var low = 0, out = 0, invValue = 0, invQty = 0, soon = 0, expired = 0;
     for (final p in products) {
-      if (p.stockMilli <= 0) {
-        out++;
-      } else if (p.minStockMilli > 0 && p.stockMilli <= p.minStockMilli) {
-        low++;
+      switch (StockRules.level(p)) {
+        case StockLevel.out:
+          out++;
+        case StockLevel.low:
+          low++;
+        case StockLevel.ok:
+          break;
+      }
+      // Only products still on the shelf can be a problem when they expire.
+      if (p.stockMilli > 0) {
+        switch (StockRules.expiry(p, dayStart, expiryWarnDays)) {
+          case ExpiryState.soon:
+            soon++;
+          case ExpiryState.expired:
+            expired++;
+          case ExpiryState.ok:
+          case ExpiryState.none:
+            break;
+        }
       }
       if (p.stockMilli > 0) {
         invValue += (p.costCents * p.stockMilli + 500) ~/ 1000;
@@ -164,6 +183,8 @@ class SalesRepository {
       productCount: products.length,
       lowStockCount: low,
       outOfStockCount: out,
+      expiringCount: soon,
+      expiredCount: expired,
       inventoryValueCents: invValue,
       inventoryQtyMilli: invQty,
       paymentBreakdown: payments,

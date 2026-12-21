@@ -3,7 +3,7 @@
 Offline-first Android Point of Sale for sari-sari stores, with the built-in
 **Kapitan Natoy** assistant. Flutter + Dart, SQLite via Drift, Riverpod.
 
-Status: see `STAGES.md`. This is **Stage 2 (Core POS)**.
+Status: see `STAGES.md`. This is **Stage 3 (Inventory)**.
 
 ## Replace the official photos
 - Kapitan Natoy avatar: `assets/images/kapitan_natoy.png`

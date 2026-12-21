@@ -253,7 +253,7 @@ class CartPanel extends ConsumerWidget {
                                   title: 'Discount: ${l.name}',
                                   baseCents: l.grossCents,
                                   current: l.discount,
-                                  onApply: (d) => notifier.setLineDiscount(l.productId, d)),
+                                  onApply: (d) => notifier.setLineDiscount(l.key, d)),
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 4),
                                 child: Text(l.discount == null ? 'Add discount' : 'Edit discount',
@@ -268,10 +268,10 @@ class CartPanel extends ConsumerWidget {
                         onPressed: () {
                           final step = ProductUnits.allowsDecimal(l.unit) ? 500 : Qty.one;
                           if (l.qtyMilli - step > 0) {
-                            notifier.setQty(l.productId, l.qtyMilli - step,
+                            notifier.setQty(l.key, l.qtyMilli - step,
                                 allowNegative: prefs.allowNegativeStock);
                           } else {
-                            notifier.remove(l.productId);
+                            notifier.remove(l.key);
                           }
                         },
                       ),
@@ -280,7 +280,7 @@ class CartPanel extends ConsumerWidget {
                           final q = await askQuantity(context,
                               title: l.name, unit: l.unit, initialMilli: l.qtyMilli);
                           if (q == null) return;
-                          final ok = notifier.setQty(l.productId, q,
+                          final ok = notifier.setQty(l.key, q,
                               allowNegative: prefs.allowNegativeStock);
                           if (!ok && context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -303,7 +303,7 @@ class CartPanel extends ConsumerWidget {
                         icon: const Icon(Icons.add_circle_outline),
                         onPressed: () {
                           final step = ProductUnits.allowsDecimal(l.unit) ? 500 : Qty.one;
-                          final ok = notifier.setQty(l.productId, l.qtyMilli + step,
+                          final ok = notifier.setQty(l.key, l.qtyMilli + step,
                               allowNegative: prefs.allowNegativeStock);
                           if (!ok) {
                             ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -321,7 +321,7 @@ class CartPanel extends ConsumerWidget {
                         tooltip: 'Remove',
                         visualDensity: VisualDensity.compact,
                         icon: const Icon(Icons.close),
-                        onPressed: () => notifier.remove(l.productId),
+                        onPressed: () => notifier.remove(l.key),
                       ),
                     ]),
                   );

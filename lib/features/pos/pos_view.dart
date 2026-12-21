@@ -39,10 +39,10 @@ class _PosViewState extends ConsumerState<PosView> {
   Future<void> _submit(String text) async {
     final code = text.trim();
     if (code.isEmpty) return;
-    final p = await ref.read(productRepositoryProvider).findSellable(code);
+    final m = await ref.read(productRepositoryProvider).findSellableMatch(code);
     if (!mounted) return;
-    if (p != null) {
-      await addProductToCart(context, ref, p);
+    if (m != null) {
+      await addProductToCart(context, ref, m.product, pack: m.pack);
       _search.clear();
       setState(() => _query = '');
     } else {
@@ -77,7 +77,7 @@ class _PosViewState extends ConsumerState<PosView> {
   void _openCamera() {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => ScannerScreen.product(
-        onProduct: (p) => addProductToCart(context, ref, p, snack: false),
+        onProduct: (m) => addProductToCart(context, ref, m.product, pack: m.pack, snack: false),
       ),
     ));
   }
@@ -182,7 +182,7 @@ class _PosViewState extends ConsumerState<PosView> {
                   child: Card(
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
-                      onTap: () => addProductToCart(context, ref, p),
+                      onTap: () => addProductToCart(context, ref, p, askPack: true),
                       child: Padding(
                         padding: const EdgeInsets.all(10),
                         child: Column(
