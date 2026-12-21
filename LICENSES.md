@@ -1,7 +1,7 @@
 # Third-party licenses
 
 Runtime packages: flutter, flutter_riverpod, drift, drift_flutter, path,
-path_provider, intl, crypto, image_picker.
+path_provider, intl, crypto, image_picker, mobile_scanner.
 Dev packages: build_runner, drift_dev, flutter_launcher_icons,
 flutter_native_splash, flutter_lints.
 

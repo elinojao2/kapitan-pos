@@ -10,7 +10,12 @@ class LogoStorage {
   LogoStorage._();
 
   /// Returns the new local path, or null if the user cancelled.
-  static Future<String?> pickAndSave() async {
+  static Future<String?> pickAndSave() =>
+      pickAndSaveTo(folder: 'store_logo', prefix: 'store_logo');
+
+  /// Generic version used for product photos too.
+  static Future<String?> pickAndSaveTo(
+      {required String folder, required String prefix}) async {
     final picked = await ImagePicker().pickImage(
       source: ImageSource.gallery,
       maxWidth: 512,
@@ -19,11 +24,11 @@ class LogoStorage {
     );
     if (picked == null) return null;
     final docs = await getApplicationDocumentsDirectory();
-    final dir = Directory(p.join(docs.path, 'store_logo'));
+    final dir = Directory(p.join(docs.path, folder));
     if (!await dir.exists()) await dir.create(recursive: true);
     final ext = p.extension(picked.path).isEmpty ? '.jpg' : p.extension(picked.path);
     final dest = p.join(
-        dir.path, 'store_logo_${DateTime.now().millisecondsSinceEpoch}$ext');
+        dir.path, '${prefix}_${DateTime.now().millisecondsSinceEpoch}$ext');
     await File(picked.path).copy(dest);
     return dest;
   }

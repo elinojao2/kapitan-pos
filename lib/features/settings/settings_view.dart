@@ -36,6 +36,32 @@ class SettingsView extends ConsumerWidget {
         onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const StoreProfileScreen())),
       ),
+      header('Point of sale'),
+      SwitchListTile(
+        secondary: const Icon(Icons.percent),
+        title: const Text('Allow discounts'),
+        value: prefs.allowDiscounts,
+        onChanged: (v) => _set(ref, SettingKeys.allowDiscounts, '$v'),
+      ),
+      SwitchListTile(
+        secondary: const Icon(Icons.exposure_neg_1),
+        title: const Text('Allow selling below zero stock'),
+        subtitle: const Text('Off = a sale is blocked when stock is not enough'),
+        value: prefs.allowNegativeStock,
+        onChanged: (v) => _set(ref, SettingKeys.allowNegativeStock, '$v'),
+      ),
+      SwitchListTile(
+        secondary: const Icon(Icons.volume_up_outlined),
+        title: const Text('Scan sound'),
+        value: prefs.scanSound,
+        onChanged: (v) => _set(ref, SettingKeys.scanSound, '$v'),
+      ),
+      SwitchListTile(
+        secondary: const Icon(Icons.vibration),
+        title: const Text('Vibration'),
+        value: prefs.scanVibrate,
+        onChanged: (v) => _set(ref, SettingKeys.scanVibrate, '$v'),
+      ),
       header('Appearance'),
       ListTile(
         leading: const Icon(Icons.brightness_6_outlined),

@@ -1,9 +1,18 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show TableUpdateQuery;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../database/app_database.dart';
 import '../repositories/audit_repository.dart';
+import '../repositories/category_repository.dart';
+import '../repositories/held_repository.dart';
+import '../repositories/product_repository.dart';
+import '../repositories/sales_repository.dart';
+import '../services/pos/cart.dart';
+import '../services/pos/cart_notifier.dart';
+import '../services/pos/checkout_service.dart';
 import '../repositories/settings_repository.dart';
 import '../repositories/store_repository.dart';
 import '../services/authentication/auth_service.dart';
@@ -21,6 +30,56 @@ final storeRepositoryProvider =
     Provider((ref) => StoreRepository(ref.watch(databaseProvider)));
 final settingsRepositoryProvider =
     Provider((ref) => SettingsRepository(ref.watch(databaseProvider)));
+
+final categoryRepositoryProvider =
+    Provider((ref) => CategoryRepository(ref.watch(databaseProvider)));
+final productRepositoryProvider =
+    Provider((ref) => ProductRepository(ref.watch(databaseProvider)));
+final salesRepositoryProvider =
+    Provider((ref) => SalesRepository(ref.watch(databaseProvider)));
+final heldRepositoryProvider =
+    Provider((ref) => HeldRepository(ref.watch(databaseProvider)));
+final checkoutServiceProvider =
+    Provider((ref) => CheckoutService(ref.watch(databaseProvider)));
+
+final categoriesProvider = StreamProvider<List<ProductCategory>>(
+    (ref) => ref.watch(categoryRepositoryProvider).watch());
+
+/// Includes archived categories (needed so an old product keeps showing its
+/// category in the edit form).
+final allCategoriesProvider = StreamProvider<List<ProductCategory>>(
+    (ref) => ref.watch(categoryRepositoryProvider).watch(includeArchived: true));
+
+final productsProvider = StreamProvider.family<List<Product>, ProductFilter>(
+    (ref, f) => ref.watch(productRepositoryProvider).watch(f));
+
+final salesListProvider = StreamProvider.family<List<Sale>, SalesFilter>(
+    (ref, f) => ref.watch(salesRepositoryProvider).watch(f));
+
+final heldProvider = StreamProvider<List<HeldTransaction>>(
+    (ref) => ref.watch(heldRepositoryProvider).watch());
+
+final cartProvider = NotifierProvider<CartNotifier, Cart>(CartNotifier.new);
+
+/// Recomputed whenever a sale is saved (the Sales table changes) so the
+/// dashboard is always live.
+final dashboardProvider = StreamProvider<DashboardStats>((ref) {
+  final db = ref.watch(databaseProvider);
+  final repo = ref.watch(salesRepositoryProvider);
+  Future<DashboardStats> load() {
+    final n = DateTime.now();
+    return repo.statsFor(DateTime(n.year, n.month, n.day));
+  }
+
+  final changes = db.tableUpdates(TableUpdateQuery.onAllTables(
+      [db.sales, db.products, db.saleItems]));
+  return (() async* {
+    yield await load();
+    await for (final _ in changes) {
+      yield await load();
+    }
+  })();
+});
 
 final authServiceProvider = Provider((ref) => AuthService(
       ref.watch(databaseProvider),

@@ -37,6 +37,11 @@ jobs:
             sed -i 's/applicationId = "com.kapitanpos.kapitan_pos"/applicationId = "com.kapitanpos.app"/; s/applicationId "com.kapitanpos.kapitan_pos"/applicationId "com.kapitanpos.app"/' android/app/build.gradle* || true
             # App name shown under the launcher icon
             sed -i 's/android:label="kapitan_pos"/android:label="KAPITAN POS"/' android/app/src/main/AndroidManifest.xml
+            # Camera for the barcode scanner (camera hardware is optional so the
+            # app still installs on devices without one)
+            sed -i '0,/<application/s//<uses-permission android:name="android.permission.CAMERA"\/>\n    <uses-feature android:name="android.hardware.camera" android:required="false"\/>\n    <application/' android/app/src/main/AndroidManifest.xml
+            # Minimum Android 8.0 (API 26), as required by the app spec
+            sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 26/; s/minSdkVersion flutter.minSdkVersion/minSdkVersion 26/' android/app/build.gradle*
           fi
 
       - name: Install packages

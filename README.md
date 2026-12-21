@@ -3,7 +3,7 @@
 Offline-first Android Point of Sale for sari-sari stores, with the built-in
 **Kapitan Natoy** assistant. Flutter + Dart, SQLite via Drift, Riverpod.
 
-Status: see `STAGES.md`. This is **Stage 1 (Foundation)**.
+Status: see `STAGES.md`. This is **Stage 2 (Core POS)**.
 
 ## Replace the official photos
 - Kapitan Natoy avatar: `assets/images/kapitan_natoy.png`
@@ -37,9 +37,14 @@ flutter run
 lib/core          theme, constants, money (integer centavos), providers
 lib/database      Drift tables + database + migrations
 lib/repositories  store, settings, audit
-lib/services      authentication (PIN hashing, login), setup
-lib/features      splash, setup, auth, shell, dashboard, settings, assistant
+lib/services      authentication (PIN hashing, login), setup, pos (cart, checkout, receipt)
+lib/features      splash, setup, auth, shell, dashboard, pos, products, scanner, sales, settings, assistant
 lib/shared        PIN pad, store form widgets
 test/             unit + in-memory database tests
 ```
 Money is always integer centavos. Never use double for prices.
+
+## Camera permission
+The CI workflow adds the CAMERA permission and sets the minimum Android version to 8.0 (API 26).
+If you commit your own `android/` folder, add this to `AndroidManifest.xml`:
+`<uses-permission android:name="android.permission.CAMERA"/>`

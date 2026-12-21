@@ -7,6 +7,10 @@ import '../../core/constants.dart';
 import '../../core/providers.dart';
 import '../assistant/assistant_sheet.dart';
 import '../dashboard/dashboard_view.dart';
+import '../pos/pos_view.dart';
+import '../products/products_view.dart';
+import '../sales/sales_history_view.dart';
+import '../scanner/scan_lookup_view.dart';
 import '../settings/about_view.dart';
 import '../settings/settings_view.dart';
 import 'coming_soon_view.dart';
@@ -28,6 +32,14 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     switch (_selected) {
       case NavItem.dashboard:
         return DashboardView(onOpen: _open);
+      case NavItem.newSale:
+        return const PosView();
+      case NavItem.scanner:
+        return const ScanLookupView();
+      case NavItem.products:
+        return const ProductsView();
+      case NavItem.salesHistory:
+        return const SalesHistoryView();
       case NavItem.settings:
         return const SettingsView();
       case NavItem.about:
@@ -110,7 +122,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         ),
         body: Stack(children: [
           Positioned.fill(child: _body()),
-          if (prefs.floatingAssistant)
+          if (prefs.floatingAssistant && _selected != NavItem.newSale)
             Positioned(
               right: 16,
               bottom: 16,

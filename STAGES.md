@@ -6,8 +6,8 @@ build and a real phone test pass.
 
 | Stage | Scope | Status |
 |------|-------|--------|
-| 1 Foundation | Project, architecture, branding, navigation, SQLite (Drift), store registration, PIN login | **Written - not yet compiled or run** |
-| 2 Core POS | Products, categories, scanner, cart, checkout, sales history | Not started |
+| 1 Foundation | Project, architecture, branding, navigation, SQLite (Drift), store registration, PIN login | **Built, CI green (compile + tests). Phone-tested by owner.** |
+| 2 Core POS | Products, categories, scanner, cart, checkout, sales history | **Written - not yet compiled or run** |
 | 3 Inventory | Receiving, deduction, adjustments, packaging, alerts | Not started |
 | 4 Bluetooth printing | ESC/POS, discovery, test print, reprint | Not started |
 | 5 Business mgmt | Customers, utang, expenses, suppliers, reports | Not started |
@@ -32,3 +32,38 @@ build and a real phone test pass.
 - Language is stored but the UI is English only until the FAQ/translation work
 - Dashboard shows no sales numbers yet (no sales data exists)
 - No release signing yet (Stage 9); the APK is signed with the debug key
+
+## What Stage 2 does
+- Products: add / edit / duplicate (long-press) / archive / restore, photo, barcode, SKU, brand,
+  category, unit (decimal quantities for kg/g/L/mL), cost / selling / wholesale price,
+  stock, low-stock level, expiration date. Duplicate barcodes are blocked.
+- 16 default categories (editable: add, rename, colour, archive)
+- Cashier screen: search by name / barcode / SKU, category filter, product grid,
+  cart with +/-, typed quantity, item discount and whole-sale discount (fixed or percent)
+- External (Bluetooth/USB keyboard-mode) barcode scanner: type or scan into the search box, press Enter
+- Camera scanner: EAN-13/8, UPC-A/E, Code 128/39, QR; flashlight, continuous mode,
+  repeat-scan guard, manual entry, permission/camera error handling,
+  "Product not found." dialog with Add New Product / Scan Again / Enter Manually / Cancel
+- Payment: Cash (quick buttons + change), GCash, Maya, Bank Transfer, Other
+  (manual-confirmation notice, never verified)
+- Checkout is ONE database transaction: stock check, stock deduction, inventory movement,
+  sequential receipt number (KP-000001...), duplicate-tap protection
+- Prices and costs are frozen into each sale line (old profit never changes)
+- Hold / resume transactions
+- Receipt preview (58 mm / 80 mm text layout), copy text
+- Sales history: search, today / 7 days / all, payment filter, receipt view
+- Dashboard from real data: today's sales, transactions, gross profit, inventory value,
+  stock counts, 7-day chart, payment breakdown, best sellers
+- Settings: allow discounts, allow negative stock (off by default), scan sound, vibration
+- Database upgraded from v1 to v2 without touching existing data (tested)
+
+## Known limits in Stage 2
+- Printing is Stage 4 (the Print button is disabled and says so). Receipt can be copied as text.
+- Scan "beep" is the phone's system click sound (no custom audio file yet)
+- Refunds / returns / cancelling a completed sale are not built yet. Completed sales are never edited or deleted.
+- Package/case selling (1 case = 24 bottles) arrives in Stage 3 with inventory
+- Stock edited in the product form is logged as a manual adjustment; the full
+  adjustment screen with reasons is Stage 3
+- Export of sales (CSV/PDF) arrives with Reports in Stage 5
+- Held transactions keep the prices they had when held
+- Only the owner account exists (user management is Stage 7)

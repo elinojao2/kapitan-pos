@@ -19,6 +19,13 @@ class AppPrefs {
   int get autoLockMinutes =>
       int.tryParse(_values[SettingKeys.autoLockMinutes] ?? '') ?? 5;
 
+  /// Off by default: a sale can never push stock below zero.
+  bool get allowNegativeStock =>
+      _values[SettingKeys.allowNegativeStock] == 'true';
+  bool get allowDiscounts => _values[SettingKeys.allowDiscounts] != 'false';
+  bool get scanSound => _values[SettingKeys.scanSound] != 'false';
+  bool get scanVibrate => _values[SettingKeys.scanVibrate] != 'false';
+
   double get textScaleFactor {
     switch (textScale) {
       case 'small':
