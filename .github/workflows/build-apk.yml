@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -91,3 +94,15 @@ jobs:
         with:
           name: kapitan-pos-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      # Publishes the APK as a GitHub Release so it can be downloaded straight
+      # from the Releases page on the phone or PC (no zip, no Actions page).
+      - name: Publish APK as a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/kapitan-pos.apk"
+          gh release create "build-${{ github.run_number }}" "$RUNNER_TEMP/kapitan-pos.apk" \
+            --title "KAPITAN POS build ${{ github.run_number }}" \
+            --notes "Automatic build from commit ${{ github.sha }}. Debug-signed test build." \
+            --latest
