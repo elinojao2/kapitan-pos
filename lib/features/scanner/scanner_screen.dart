@@ -234,6 +234,16 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: Colors.white),
                   ),
+                  if (!denied) ...[
+                    const SizedBox(height: 8),
+                    // The real reason, so a failure can be diagnosed.
+                    Text(
+                      'Reason: ${error.errorCode.name}'
+                      '${(error.errorDetails?.message ?? '').isEmpty ? '' : '\n${error.errorDetails!.message}'}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   FilledButton.icon(
                     icon: const Icon(Icons.keyboard_outlined),

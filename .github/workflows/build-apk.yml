@@ -44,6 +44,12 @@ jobs:
             sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 26/; s/minSdkVersion flutter.minSdkVersion/minSdkVersion 26/' android/app/build.gradle*
           fi
 
+      - name: Check the camera permission is in the manifest
+        run: |
+          grep -q 'android.permission.CAMERA' android/app/src/main/AndroidManifest.xml \
+            || { echo "CAMERA permission missing from AndroidManifest.xml"; cat android/app/src/main/AndroidManifest.xml; exit 1; }
+          echo "CAMERA permission present"
+
       - name: Install packages
         run: flutter pub get
 
